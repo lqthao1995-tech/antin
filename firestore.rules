@@ -1,0 +1,66 @@
+rules_version = '2';
+// Luật bảo mật cho An Tín WMS.
+// QUAN TRỌNG: thay email ở dòng OWNER_EMAIL bên dưới bằng email tài khoản Quản trị chính
+// (phải giống hệt window.OWNER_EMAIL trong firebase-config.js), rồi dán toàn bộ file này vào
+// Firebase Console → Firestore Database → Rules → Publish.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function OWNER_EMAIL() { return 'quantri@antin.vn'; }
+
+    function signedIn() { return request.auth != null; }
+    function isOwner() {
+      return signedIn() && request.auth.token.email != null
+        && request.auth.token.email.lower() == OWNER_EMAIL().lower();
+    }
+    function roleDoc() { return /databases/$(database)/documents/roles/$(request.auth.uid); }
+    function hasRole() { return signedIn() && exists(roleDoc()); }
+    function role() { return get(roleDoc()).data.role; }
+
+    // Quản trị chính + Quản lý: toàn quyền dữ liệu (không phân quyền)
+    function isManager() { return isOwner() || (hasRole() && role() == 'quanly'); }
+    // + Nhập xuất kho: chỉ được TẠO phiếu mới
+    function isStaff()   { return isManager() || (hasRole() && role() == 'nhapxuat'); }
+    // + Theo dõi: chỉ xem
+    function canRead()   { return isOwner() || (hasRole() && role() in ['quanly', 'nhapxuat', 'theodoi']); }
+
+    match /products/{id} {
+      allow read: if canRead();
+      allow write: if isManager();
+    }
+
+    match /slips/{id} {
+      allow read: if canRead();
+      allow create: if isStaff();
+      allow update, delete: if isManager();   // Nhập xuất kho không sửa, không xoá được
+    }
+
+    match /settings/{id} {
+      allow read: if canRead();
+      allow write: if isManager();
+    }
+
+    match /log/{id} {
+      allow read: if isManager();
+      allow create: if isStaff() && request.resource.data.by == request.auth.uid;
+      allow update, delete: if false;         // nhật ký không ai sửa được
+    }
+
+    // Vai trò: chỉ Quản trị chính được cấp / đổi / thu hồi
+    match /roles/{uid} {
+      allow read: if signedIn();
+      allow create, update: if isOwner()
+        && request.resource.data.role in ['quanly', 'nhapxuat', 'theodoi'];
+      allow delete: if isOwner();
+    }
+
+    // Hồ sơ người dùng: Quản trị chính tạo; mỗi người chỉ được cập nhật thời gian "mở app gần nhất"
+    match /people/{uid} {
+      allow read: if canRead();
+      allow create, delete: if isOwner();
+      allow update: if isOwner()
+        || (uid == request.auth.uid && canRead()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['seen']));
+    }
+  }
+}

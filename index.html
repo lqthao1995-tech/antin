@@ -14,6 +14,7 @@
 <link rel="icon" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
+<script src="firebase-config.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -88,6 +89,19 @@ th{font-size:13px;color:var(--mute);font-weight:500}
   <a href="#cai-dat" data-n="cai-dat"><span class="ni"><i data-lucide="settings"></i></span>Cài đặt</a>
 </nav>
 
+<div id="login" hidden>
+  <form class="li-box" id="liForm" novalidate>
+    <img src="logo.png" alt="Logo An Tín" class="li-logo" width="96" height="76">
+    <h1>AN TÍN WMS</h1>
+    <p class="li-sub">Quản lý kho hàng nhập khẩu</p>
+    <label>Email<input id="liEmail" type="email" autocomplete="username" inputmode="email" required></label>
+    <label>Mật khẩu<input id="liPass" type="password" autocomplete="current-password" required></label>
+    <button class="btn pri li-btn" type="submit" id="liBtn"><i data-lucide="log-in"></i>Đăng nhập</button>
+    <button class="li-link" type="button" id="liForgot">Quên mật khẩu?</button>
+    <div id="liMsg" class="li-msg" role="status"></div>
+    <p class="li-note">Tài khoản do quản trị An Tín cấp. Liên hệ quản trị nếu chưa có.</p>
+  </form>
+</div>
 <main class="app">
 
 <style>
@@ -350,6 +364,21 @@ button.kpi:hover{filter:brightness(.97)}
 <section data-v="cai-dat" hidden>
   <h2>Cài đặt</h2>
   <div class="set">
+    <div class="card acc" data-fb hidden>
+      <h3>Tài khoản của bạn</h3>
+      <div class="acc-row"><span class="acc-av"><i data-lucide="user-round"></i></span><div><b id="accName"></b><small id="accMail"></small></div><span class="pill" id="accRole"></span></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+        <button class="btn" type="button" id="accPw"><i data-lucide="key-round"></i>Đổi mật khẩu</button>
+        <button class="btn danger" type="button" data-logout><i data-lucide="log-out"></i>Đăng xuất</button>
+      </div>
+      <div id="accMsg" class="small" style="margin-top:8px;font-weight:600;min-height:1.4em" role="status"></div>
+    </div>
+    <div class="card" id="migCard" hidden>
+      <h3>Dữ liệu cũ trên máy này</h3>
+      <p class="small muted" id="migInfo"></p>
+      <button class="btn pri" type="button" id="migBtn"><i data-lucide="upload-cloud"></i>Đưa dữ liệu cũ lên Firebase</button>
+      <div id="migMsg" class="small" style="margin-top:8px;font-weight:600;min-height:1.4em" role="status"></div>
+    </div>
     <form class="card" id="coForm" novalidate>
       <h3>Thông tin công ty</h3>
       <div class="grid" style="grid-template-columns:1fr">
@@ -377,7 +406,19 @@ button.kpi:hover{filter:brightness(.97)}
     </div>
     <div class="card" id="roleCard" data-perm="roles">
       <h3>Phân quyền sử dụng</h3>
-      <p class="small muted" style="margin-top:-4px">Mời người dùng bằng nút <b>Chia sẻ</b> của trang này. Người <b>Theo dõi</b>: mời ở mức Viewer (chỉ xem, hệ thống tự khoá). Người <b>Nhập xuất kho</b> và <b>Quản lý</b>: mời ở mức Editor (hoặc Contributor cho Nhập xuất nếu có). Sau khi họ mở app một lần, tên hiện dưới đây để chọn vai trò. Chưa chọn thì họ chỉ được xem.</p>
+      <p class="small muted" style="margin-top:-4px" id="roleHelp">Mời người dùng bằng nút <b>Chia sẻ</b> của trang này. Người <b>Theo dõi</b>: mời ở mức Viewer (chỉ xem, hệ thống tự khoá). Người <b>Nhập xuất kho</b> và <b>Quản lý</b>: mời ở mức Editor (hoặc Contributor cho Nhập xuất nếu có). Sau khi họ mở app một lần, tên hiện dưới đây để chọn vai trò. Chưa chọn thì họ chỉ được xem.</p>
+      <form id="nuForm" class="nu" data-fb hidden novalidate>
+        <h4><i data-lucide="user-plus"></i>Tạo tài khoản mới</h4>
+        <div class="grid nu-g">
+          <label>Họ tên<input id="nuName" autocomplete="off" required></label>
+          <label>Email đăng nhập<input id="nuEmail" type="email" autocomplete="off" inputmode="email" required></label>
+          <label>Mật khẩu ban đầu<input id="nuPass" type="text" autocomplete="new-password" minlength="6" required></label>
+          <label>Vai trò<select id="nuRole"><option value="nhapxuat">Nhập xuất kho</option><option value="theodoi">Theo dõi</option><option value="quanly">Quản lý</option></select></label>
+        </div>
+        <button class="btn pri" type="submit" id="nuBtn" style="margin-top:10px"><i data-lucide="user-plus"></i>Tạo tài khoản</button>
+        <div id="nuMsg" class="small" style="margin-top:8px;font-weight:600;min-height:1.4em" role="status"></div>
+      </form>
+      <h4 class="nu-h" data-fb hidden>Người dùng</h4>
       <div id="roleList"></div>
       <div class="rl-legend small muted">
         <p><b>Quản lý:</b> nhập xuất, kiểm kê, sửa và xoá hàng hoá, xoá phiếu, báo cáo, cài đặt. Không phân quyền.</p>
@@ -402,7 +443,7 @@ button.kpi:hover{filter:brightness(.97)}
   </div>
 </section>
 
-<section data-v="no-perm" hidden><div class="noperm card"><h2>Không có quyền</h2><p>Tài khoản của bạn không được dùng chức năng này. Liên hệ quản trị nếu cần cấp quyền.</p><a class="btn" href="#trang-chu">Về trang chủ</a></div></section>
+<section data-v="no-perm" hidden><div class="noperm card"><h2 id="npT">Không có quyền</h2><p id="npP">Tài khoản của bạn không được dùng chức năng này. Liên hệ quản trị nếu cần cấp quyền.</p><a class="btn" href="#trang-chu" id="npHome">Về trang chủ</a><button class="btn" type="button" data-logout hidden>Đăng xuất</button></div></section>
 </main>
 
 <style>
@@ -560,6 +601,34 @@ dialog{box-shadow:0 20px 60px rgba(8,26,51,.4)}
 .badge{border-radius:14px}
 @media(max-width:480px){.hdr .logo{height:52px}.hdr h1{font-size:19px}.hdr p{font-size:12.5px}.vdiv{height:40px}.kpi .kl{font-size:13.5px}.qa a{font-size:15px}}
 
+/* ===== login (Firebase) ===== */
+#login{position:fixed;inset:0;z-index:100;background:linear-gradient(150deg,#081a33 0%,#0f2d55 55%,#16406f 100%);display:grid;place-items:center;padding:calc(20px + env(safe-area-inset-top)) 18px calc(20px + env(safe-area-inset-bottom));overflow-y:auto}
+#login[hidden]{display:none}
+.li-box{width:100%;max-width:380px;background:var(--card);border-radius:24px;padding:26px 22px 20px;box-shadow:0 20px 60px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:12px}
+.li-logo{align-self:center;width:96px;height:auto;border-radius:16px;box-shadow:0 4px 14px rgba(8,26,51,.18);padding:6px 8px;background:#fff}
+.li-box h1{text-align:center;margin:4px 0 0;font-size:22px;color:var(--nv,#0f2d55);letter-spacing:.02em}
+.li-sub{text-align:center;margin:-8px 0 6px;color:var(--mute);font-size:14px}
+.li-box label{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14px}
+.li-box input{min-height:50px;font-size:16px}
+.li-btn{min-height:52px;font-size:16px;margin-top:4px;justify-content:center;background:linear-gradient(160deg,#c9953a,#a8762a)!important;border-color:#a8762a!important;color:#fff!important}
+.li-link{background:none;border:0;color:var(--nv,#0f2d55);font:inherit;font-weight:600;font-size:14px;cursor:pointer;padding:6px;align-self:center}
+.li-msg{min-height:1.4em;text-align:center;font-weight:600;font-size:14px}
+.li-msg.bad{color:var(--bad)}.li-msg.ok{color:var(--in)}
+.li-note{margin:0;text-align:center;color:var(--mute);font-size:12.5px}
+.acc-row{display:flex;align-items:center;gap:12px}
+.acc-row>div{flex:1;min-width:0}.acc-row b{display:block}.acc-row small{color:var(--mute);word-break:break-all}
+.acc-av{width:44px;height:44px;border-radius:50%;background:var(--goldbg,#fbf1dc);color:var(--gold,#d9a441);display:grid;place-items:center;flex:none}
+.acc-av svg{width:24px;height:24px}
+.nu{border:1px solid var(--line);border-radius:16px;padding:14px;margin:6px 0 14px;background:var(--bg)}
+.nu h4,.nu-h{margin:0 0 10px;display:flex;align-items:center;gap:8px;font-size:16px}
+.nu h4 svg{width:20px;height:20px;color:var(--gold,#d9a441)}
+.nu-g{grid-template-columns:1fr 1fr}
+@media(max-width:600px){.nu-g{grid-template-columns:1fr}}
+.rrow .rst{background:none;border:0;color:var(--nv,#0f2d55);font:inherit;font-size:12.5px;font-weight:600;padding:2px 0;cursor:pointer;text-decoration:underline}
+.fbm .rrow{grid-template-columns:minmax(0,1fr) 170px}.fbm .rrow img{display:none}
+.rrow .rst{text-align:start}
+#accRole{background:var(--goldbg,#fbf1dc);color:#8a5a12;font-weight:700;font-size:13px;padding:4px 10px;border-radius:99px;white-space:nowrap}
+@media(max-width:520px){.fbm .rrow{grid-template-columns:1fr;gap:6px}.fbm .rrow select{width:100%}}
 /* ===== phone fit ===== */
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{-webkit-tap-highlight-color:transparent;overscroll-behavior-y:none;padding-bottom:calc(92px + env(safe-area-inset-bottom))}
@@ -654,17 +723,18 @@ function applyRole(){
   const w=$('who'); w.hidden=!user; w.textContent=ROLES[ROLE];
   qa('[data-perm]').forEach(e=>e.hidden=!may(e.dataset.perm));
   if(SA) $('roleCard').hidden=true;
+  if(FB){ qa('[data-fb]').forEach(e=>e.hidden=false); fbAcc(); }
   qa('#coForm input').forEach(i=>i.disabled=!may('settings'));
   if(cur==='no-perm'&&typeof route==='function') route();
 }
 const AV={};
-function nameOf(id){ if(!id) return ''; if(!(id in NM)&&user){ NM[id]=''; user.profiles([id]).then(ps=>{ const p=ps[id]; if(p){ AV[id]=p.avatarUrl; if(p.name) NM[id]=p.name; render(); } }).catch(()=>{}); } return NM[id]||'Người dùng'; }
+function nameOf(id){ if(!id) return ''; if(FB) return PEOPLE[id]?.name||PEOPLE[id]?.email||(id===ME?(fbUser?.email||'Bạn'):'Người dùng'); if(!(id in NM)&&user){ NM[id]=''; user.profiles([id]).then(ps=>{ const p=ps[id]; if(p){ AV[id]=p.avatarUrl; if(p.name) NM[id]=p.name; render(); } }).catch(()=>{}); } return NM[id]||'Người dùng'; }
 function rRoles(){
   const box=$('roleList'); if(!may('roles')||box.contains(document.activeElement)) return;
   const ids=[...new Set([...Object.keys(PEOPLE),...Object.keys(RL)])].filter(i=>i!==ME);
   box.innerHTML=ids.length?ids.map(id=>{const r=RL[id]?.role||'', seen=PEOPLE[id]?.seen;
-    return `<div class="rrow"><img alt="" src="${esc(AV[id]||'')}"><div><b>${esc(nameOf(id))}</b><small>${seen?'Mở app gần nhất '+fmtDate(seen):'Chưa mở app'}</small></div><select data-role="${esc(id)}" aria-label="Vai trò"><option value=""${r?'':' selected'}>Chờ cấp quyền (chỉ xem)</option>${['quanly','nhapxuat','theodoi'].map(k=>`<option value="${k}"${r===k?' selected':''}>${ROLES[k]}</option>`).join('')}</select></div>`}).join('')
-    :'<div class="empty">Chưa có ai mở app. Mời người dùng qua nút Chia sẻ, rồi nhờ họ mở trang này một lần.</div>';
+    const em=PEOPLE[id]?.email||''; return `<div class="rrow"><img alt="" src="${esc(AV[id]||'')}"><div><b>${esc(nameOf(id))}</b><small>${FB&&em?esc(em)+'<br>':''}${seen?'Mở app gần nhất '+fmtDate(seen):'Chưa mở app'}</small>${FB&&em?`<button type="button" class="rst" data-rst="${esc(em)}">Gửi email đặt lại mật khẩu</button>`:''}</div><select data-role="${esc(id)}" aria-label="Vai trò"><option value=""${r?'':' selected'}>${FB?'Khoá – không vào được':'Chờ cấp quyền (chỉ xem)'}</option>${['quanly','nhapxuat','theodoi'].map(k=>`<option value="${k}"${r===k?' selected':''}>${ROLES[k]}</option>`).join('')}</select></div>`}).join('')
+    :(FB?'<div class="empty">Chưa có tài khoản nào. Tạo tài khoản ở khung phía trên.</div>':'<div class="empty">Chưa có ai mở app. Mời người dùng qua nút Chia sẻ, rồi nhờ họ mở trang này một lần.</div>');
   qa('#roleList img').forEach(i=>{ if(!i.getAttribute('src')) i.style.visibility='hidden'; });
 }
 function rLog(){
@@ -683,7 +753,7 @@ async function logIt(action,target){ if(!db){ if(SA) await put('log',{id:uid(),a
 let C={m:new Map(),tin:0,tout:0,total:0};
 const L={products:[],slips:[],log:[]};
 // ---------- standalone mode (outside Claude): data kept in this browser ----------
-let SA=false; const LSK='antin-wms-v1';
+let SA=false, FB=false, fbUser=null; const LSK='antin-wms-v1';
 function saSave(){ try{ localStorage.setItem(LSK,JSON.stringify({products:L.products,slips:L.slips,log:L.log,settings:SET})); }catch(e){ sync('Bộ nhớ trình duyệt đầy – hãy sao lưu và bớt ảnh','bad'); } }
 function saApply(d){ L.products=d.products||[]; L.slips=d.slips||[]; L.log=d.log||[]; SET={...DEF,...(d.settings||{})}; P=[...L.products]; S=[...L.slips]; LOG=[...L.log]; }
 let F={type:'in',lines:[]}, KK={}, kFilter={g:'',f:''}, setDirty=false;
@@ -964,7 +1034,7 @@ function openP(id){
   const p=id?pById(id):null; if(id&&!p) return; pdCur=p; pdImg=p?.image||'';
   $('pdTitle').textContent=p?p.name:'Thêm mặt hàng';
   const s=p?st(p.id):Z, mv=p?S.filter(x=>(x.lines||[]).some(l=>l.productId===p.id)).sort(bySlip).slice(0,8):[];
-  $('pdBody').innerHTML=`<div class="pimg"><span id="pdThumb">${thumb({...p,image:pdImg,group:p?.group||'khac'})}</span><div>${!may('product')?'':(assets||SA)?'<button class="btn" type="button" id="pdUp"><i data-lucide="image-plus"></i>Tải ảnh lên</button>':'<span class="small muted">Chỉ người có quyền chỉnh sửa mới tải ảnh được.</span>'}${pdImg&&(assets||SA)&&may('product')?'<button class="btn ghost danger" type="button" id="pdNoImg">Bỏ ảnh</button>':''}${p?.url&&/^https:\/\//.test(p.url)?`<p class="small" style="margin:8px 0 0"><a href="${esc(p.url)}" target="_blank" rel="noopener">Xem trên antinlab.vn</a></p>`:''}</div></div>
+  $('pdBody').innerHTML=`<div class="pimg"><span id="pdThumb">${thumb({...p,image:pdImg,group:p?.group||'khac'})}</span><div>${!may('product')?'':(assets||SA||FB)?'<button class="btn" type="button" id="pdUp"><i data-lucide="image-plus"></i>Tải ảnh lên</button>':'<span class="small muted">Chỉ người có quyền chỉnh sửa mới tải ảnh được.</span>'}${pdImg&&(assets||SA||FB)&&may('product')?'<button class="btn ghost danger" type="button" id="pdNoImg">Bỏ ảnh</button>':''}${p?.url&&/^https:\/\//.test(p.url)?`<p class="small" style="margin:8px 0 0"><a href="${esc(p.url)}" target="_blank" rel="noopener">Xem trên antinlab.vn</a></p>`:''}</div></div>
   ${p?`<div class="stats"><div style="background:var(--inbg)">Đã nhập<b style="color:var(--in)">${fmt(s.in)}</b></div><div style="background:var(--outbg)">Đã xuất<b style="color:var(--out)">${fmt(s.out)}</b></div><div style="background:var(--stbg)">Tồn kho<b style="color:var(--st)">${fmt(s.qty)}</b></div></div>
   ${may('slip')?`<div style="display:flex;gap:8px;margin-bottom:14px"><button class="btn in" type="button" data-go="in" style="flex:1">Nhập hàng</button><button class="btn out" type="button" data-go="out" style="flex:1">Xuất hàng</button></div>`:''}`:''}
   <div class="grid">${PF.map(([k,l])=>k==='group'?`<label>${l}<select id="pd_group">${GROUPS.map(g=>`<option value="${g.id}"${(p?.group||'khac')===g.id?' selected':''}>${esc(g.name)}</option>`).join('')}</select></label>`
@@ -987,10 +1057,10 @@ document.addEventListener('click',e=>{
 });
 $('addProd').addEventListener('click',()=>{ if(may('product')) openP(null); });
 $('pdFile').addEventListener('change',async e=>{
-  const file=e.target.files[0]; e.target.value=''; if(!file||!(assets||SA)) return; const m=$('pdMsg'); m.textContent='Đang tải ảnh…'; m.style.color='var(--mute)';
+  const file=e.target.files[0]; e.target.value=''; if(!file||!(assets||SA||FB)) return; const m=$('pdMsg'); m.textContent='Đang tải ảnh…'; m.style.color='var(--mute)';
   try{ const bmp=await createImageBitmap(file), k=Math.min(1,800/Math.max(bmp.width,bmp.height)), c=document.createElement('canvas'); c.width=Math.round(bmp.width*k); c.height=Math.round(bmp.height*k);
     const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); x.drawImage(bmp,0,0,c.width,c.height);
-    if(SA&&!assets){ const k2=Math.min(1,480/Math.max(c.width,c.height)), c2=document.createElement('canvas'); c2.width=Math.round(c.width*k2); c2.height=Math.round(c.height*k2); c2.getContext('2d').drawImage(c,0,0,c2.width,c2.height); pdImg=c2.toDataURL('image/jpeg',0.8); }
+    if((SA||FB)&&!assets){ const k2=Math.min(1,480/Math.max(c.width,c.height)), c2=document.createElement('canvas'); c2.width=Math.round(c.width*k2); c2.height=Math.round(c.height*k2); c2.getContext('2d').drawImage(c,0,0,c2.width,c2.height); pdImg=c2.toDataURL('image/jpeg',0.8); }
     else { const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.85)); const a=await assets.upload(blob); pdImg='/_blob/'+a.id; }
     $('pdThumb').innerHTML=thumb({image:pdImg}); m.textContent='Đã tải ảnh. Bấm Lưu để giữ.'; m.style.color='var(--in)'; }
   catch(err){ m.style.color='var(--bad)'; m.textContent='Không tải được ảnh: '+(err?.message||err); }
@@ -1068,7 +1138,8 @@ function route(){
   let h=location.hash.slice(1);
   if(h==='nhap-kho'||h==='xuat-kho'){ cur='nhap-xuat'; setType(h==='nhap-kho'?'in':'out'); h='nhap-xuat'; }
   if(!VIEWS.includes(h)) h='trang-chu';
-  if(VIEW_PERM[h]&&!may(VIEW_PERM[h])){ cur='no-perm'; qa('[data-v]').forEach(s=>s.hidden=s.dataset.v!=='no-perm'); qa('#nav a').forEach(a=>a.removeAttribute('aria-current')); scrollTo(0,0); return; }
+  const wait=FB&&ROLE==='cho'; $('npT').textContent=wait?'Đang chờ cấp quyền':'Không có quyền'; $('npP').textContent=wait?'Tài khoản của bạn đã đăng nhập nhưng chưa được cấp quyền hoặc đã bị khoá. Liên hệ quản trị An Tín.':'Tài khoản của bạn không được dùng chức năng này. Liên hệ quản trị nếu cần cấp quyền.'; $('npHome').hidden=wait; qa('[data-logout]').forEach(b=>b.hidden=!FB); $('nav').hidden=wait; if(wait&&fbUser) sync('Chưa có quyền','bad');
+  if(wait||VIEW_PERM[h]&&!may(VIEW_PERM[h])){ cur='no-perm'; qa('[data-v]').forEach(s=>s.hidden=s.dataset.v!=='no-perm'); qa('#nav a').forEach(a=>a.removeAttribute('aria-current')); scrollTo(0,0); return; }
   cur=h; qa('[data-v]').forEach(s=>s.hidden=s.dataset.v!==h);
   qa('#nav a').forEach(a=>a.dataset.n===h?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   render(true); scrollTo(0,0);
@@ -1099,6 +1170,7 @@ $('bkUp').addEventListener('change',async e=>{ const f=e.target.files[0]; e.targ
 $('bkReset').addEventListener('click',()=>{ ask('Xoá dữ liệu trên trình duyệt này và nạp lại dữ liệu mẫu ban đầu?',async()=>{ try{ saApply(await (await fetch('data/seed.json')).json()); saSave(); render(); }catch(err){ $('bkMsg').textContent='Không tải được dữ liệu mẫu.'; } }); $('cfmYes').textContent='Đặt lại'; });
 
 // ---------- boot ----------
+function regSW(){ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')) navigator.serviceWorker.register('sw.js').catch(()=>{}); }
 async function boot(){
   const timer=setTimeout(()=>sync('Kết nối chậm…','bad'),10000);
   try{ db=await window.claude?.use?.('db'); }catch{ db=null; }
@@ -1107,24 +1179,103 @@ async function boot(){
   if(user){ try{ IS_OWNER=!!(await user.isOwner()); ME=await user.id(); CAN_WRITE=await user.can('data.write'); }catch{} }
   computeRole();
   if(!db){
-    clearTimeout(timer); SA=!window.claude; ROLE=SA?'owner':ROLE; applyRole();
+    clearTimeout(timer);
+    if(!window.claude&&window.FIREBASE_CONFIG){ regSW(); try{ await fbStart(); }catch(err){ sync(fbErr(err),'bad'); $('login').hidden=false; $('liMsg').className='li-msg bad'; $('liMsg').textContent=fbErr(err); } return; }
+    SA=!window.claude; ROLE=SA?'owner':ROLE; applyRole();
     if(SA){
       let d=null; try{ d=JSON.parse(localStorage.getItem(LSK)||'null'); }catch{}
       if(!d){ try{ d=await (await fetch('data/seed.json')).json(); }catch{ d={}; } saApply(d); saSave(); } else saApply(d);
       qa('[data-sa]').forEach(e=>e.hidden=false);
-      loaded=true; sync('Lưu trên máy này','ok'); render(); if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{}); return;
+      loaded=true; sync('Lưu trên máy này','ok'); render(); regSW(); return;
     }
     loaded=true; sync('Không lưu được – dữ liệu tạm','bad'); render(); return; }
-  let got=new Set(); const ok=k=>{ got.add(k); if(got.size>=2){ clearTimeout(timer); loaded=true; sync('Đã đồng bộ','ok'); } };
+  listenRoles(); listenData(timer);
+  if(ME&&!IS_OWNER&&CAN_WRITE!==false){ try{ const r=db.doc('people/'+ME), g=await r.get(); if(!g.exists||g.data().seen!==today()) await r.set({seen:today()}); }catch{} }
+}
+function listenRoles(){ db.collection('roles').onSnapshot(s=>{ RL={}; s.docs.forEach(d=>RL[d.id]=d.data()); computeRole(); if(FB&&ROLE!=='cho') listenData(); render(); },()=>{}); }
+let listening=false;
+function listenData(timer){
+  if(listening) return; listening=true;
+  let got=new Set(); const ok=k=>{ got.add(k); if(got.size===2){ clearTimeout(timer); loaded=true; sync('Đã đồng bộ','ok'); if(FB) fbSeed(); } };
   const fail=err=>{ clearTimeout(timer); sync('Lỗi tải: '+(err?.message||err),'bad'); };
   db.collection('products').onSnapshot(s=>{ P=s.docs.map(d=>({...d.data(),id:d.data().id||d.id})); if(!s.metadata?.fromCache) ok('p'); render(); },fail);
   db.collection('slips').onSnapshot(s=>{ S=s.docs.map(d=>({...d.data(),id:d.data().id||d.id})); if(!s.metadata?.fromCache) ok('s'); render(); },fail);
   db.doc('settings/main').onSnapshot(s=>{ SET={...DEF,...(s.exists?s.data():{})}; render(); },()=>{});
-  db.collection('roles').onSnapshot(s=>{ RL={}; s.docs.forEach(d=>RL[d.id]=d.data()); computeRole(); render(); },()=>{});
-  db.collection('people').onSnapshot(s=>{ PEOPLE={}; s.docs.forEach(d=>PEOPLE[d.id]=d.data()); if(cur==='cai-dat') render(); },()=>{});
-  db.collection('log').onSnapshot(s=>{ LOG=s.docs.map(d=>d.data()); if(cur==='cai-dat') render(); },()=>{});
-  if(ME&&!IS_OWNER&&CAN_WRITE!==false){ try{ const r=db.doc('people/'+ME), g=await r.get(); if(!g.exists||g.data().seen!==today()) await r.set({seen:today()}); }catch{} }
+  db.collection('people').onSnapshot(s=>{ PEOPLE={}; s.docs.forEach(d=>PEOPLE[d.id]=d.data()); fbAcc(); if(cur==='cai-dat') render(); },()=>{});
+  if(!FB||may('delete')) db.collection('log').onSnapshot(s=>{ LOG=s.docs.map(d=>d.data()); if(cur==='cai-dat') render(); },()=>{});
+  if(FB&&ME&&!IS_OWNER) db.doc('people/'+ME).update({seen:today()}).catch(()=>{});
 }
+
+// ---------- Firebase mode (GitHub Pages / own website) ----------
+const FBV='10.14.1';
+const loadJS=src=>new Promise((res,rej)=>{ const x=document.createElement('script'); x.src=src; x.onload=res; x.onerror=()=>rej(new Error('Không tải được thư viện Firebase – kiểm tra mạng')); document.head.appendChild(x); });
+const fbErr=e=>{ const c=String(e?.code||''); return ({'auth/invalid-credential':'Sai email hoặc mật khẩu.','auth/wrong-password':'Sai email hoặc mật khẩu.','auth/user-not-found':'Sai email hoặc mật khẩu.','auth/invalid-email':'Email không hợp lệ.','auth/missing-password':'Hãy nhập mật khẩu.','auth/too-many-requests':'Thử sai quá nhiều lần. Đợi vài phút rồi thử lại.','auth/network-request-failed':'Không có mạng. Kiểm tra kết nối rồi thử lại.','auth/email-already-in-use':'Email này đã có tài khoản.','auth/weak-password':'Mật khẩu cần ít nhất 6 ký tự.','auth/user-disabled':'Tài khoản đã bị vô hiệu hoá.','permission-denied':'Không có quyền thực hiện thao tác này.'})[c]||(e?.message||String(e)); };
+async function fbStart(){
+  sync('Đang kết nối…');
+  for(const m of ['app','auth','firestore']) await loadJS(`https://www.gstatic.com/firebasejs/${FBV}/firebase-${m}-compat.js`);
+  firebase.initializeApp(window.FIREBASE_CONFIG);
+  const fs=firebase.firestore(); try{ await fs.enablePersistence({synchronizeTabs:true}); }catch{}
+  FB=true; document.body.classList.add('fbm'); qa('[data-fb]').forEach(e=>e.hidden=false);
+  $('roleHelp').textContent='Tạo tài khoản cho từng người, chọn vai trò, rồi gửi họ email và mật khẩu ban đầu. Muốn thu hồi quyền thì chọn "Khoá – không vào được".';
+  firebase.auth().onAuthStateChanged(u=>{
+    if(!u){ fbUser=null; $('login').hidden=false; sync('Chưa đăng nhập'); setTimeout(()=>$('liEmail').focus(),50); return; }
+    if(fbUser&&fbUser.uid!==u.uid){ location.reload(); return; }
+    if(fbUser) return;
+    fbUser=u; ME=u.uid; IS_OWNER=!!window.OWNER_EMAIL&&(u.email||'').toLowerCase()===String(window.OWNER_EMAIL).trim().toLowerCase(); CAN_WRITE=null;
+    user={profiles:async()=>({})}; db=fs; $('login').hidden=true;
+    sync('Đang tải…'); computeRole(); fbAcc(); listenRoles(); if(IS_OWNER) listenData(setTimeout(()=>sync('Kết nối chậm…','bad'),10000)); route();
+  });
+}
+function fbAcc(){ if(!FB||!fbUser) return; fbMigCard(); $('accName').textContent=PEOPLE[ME]?.name||(IS_OWNER?'Quản trị chính':fbUser.email); $('accMail').textContent=fbUser.email||''; $('accRole').textContent=ROLES[ROLE]; }
+function localOld(){ try{ const d=JSON.parse(localStorage.getItem(LSK)||'null'); return d&&((d.products||[]).length||(d.slips||[]).length)?d:null; }catch{ return null; } }
+async function fbWrite(ops){ for(let k=0;k<ops.length;k+=400){ const b=db.batch(); ops.slice(k,k+400).forEach(([path,o])=>b.set(db.doc(path),o)); await b.commit(); } }
+async function fbSeed(){
+  if(!IS_OWNER||P.length||S.length) return;
+  try{ const g=await db.doc('settings/main').get(); if(g.exists) return;
+    const old=localOld(), d=old||await (await fetch('data/seed.json')).json(), ops=[];
+    for(const p of d.products||[]) ops.push(['products/'+p.id,p]);
+    for(const x of d.slips||[]) ops.push(['slips/'+x.id,x]);
+    for(const l of (old?d.log||[]:[])) ops.push(['log/'+(l.id||uid()),{...l,by:ME}]);
+    ops.push(['settings/main',{...DEF,...(d.settings||{})}]);
+    if(!PEOPLE[ME]) ops.push(['people/'+ME,{name:'Quản trị chính',email:fbUser.email,created:today()}]);
+    await fbWrite(ops);
+    logIt(old?'Chuyển dữ liệu cũ lên Firebase':'Nạp dữ liệu ban đầu',(d.products||[]).length+' mặt hàng, '+(d.slips||[]).length+' phiếu');
+    if(old) sync('Đã chuyển dữ liệu cũ của máy này lên','ok');
+  }catch(err){ sync('Không nạp được dữ liệu: '+fbErr(err),'bad'); }
+}
+async function fbMerge(){
+  const old=localOld(), m=$('migMsg'); if(!old||!may('roles')) return;
+  const hp=new Set(P.map(x=>x.id)), hs=new Set(S.map(x=>x.id)), ops=[];
+  for(const p of old.products||[]) if(!hp.has(p.id)) ops.push(['products/'+p.id,p]);
+  for(const x of old.slips||[]) if(!hs.has(x.id)) ops.push(['slips/'+x.id,x]);
+  if(!ops.length){ m.textContent='Dữ liệu trên máy này đã có đủ trên Firebase.'; return; }
+  try{ await fbWrite(ops); const np=ops.filter(o=>o[0].startsWith('products/')).length; logIt('Chuyển dữ liệu cũ lên Firebase',np+' mặt hàng, '+(ops.length-np)+' phiếu'); m.textContent=`Đã thêm ${np} mặt hàng và ${ops.length-np} phiếu từ máy này.`; }
+  catch(err){ m.textContent=fbErr(err); }
+}
+function fbMigCard(){ const c=$('migCard'); if(!c) return; const old=FB&&IS_OWNER?localOld():null; c.hidden=!old; if(old) $('migInfo').textContent=`Máy này còn ${(old.products||[]).length} mặt hàng và ${(old.slips||[]).length} phiếu nhập/xuất đã lưu trước khi dùng Firebase. Bấm nút để thêm những mặt hàng, phiếu chưa có lên Firebase (không ghi đè dữ liệu đang có).`; }
+$('migBtn').addEventListener('click',fbMerge);
+$('liForm').addEventListener('submit',async e=>{ e.preventDefault(); const m=$('liMsg'), b=$('liBtn'); m.className='li-msg'; m.textContent='Đang đăng nhập…'; b.disabled=true;
+  try{ await firebase.auth().signInWithEmailAndPassword($('liEmail').value.trim(),$('liPass').value); m.textContent=''; $('liPass').value=''; }
+  catch(err){ m.className='li-msg bad'; m.textContent=fbErr(err); } b.disabled=false; });
+$('liForgot').addEventListener('click',async()=>{ const m=$('liMsg'), em=$('liEmail').value.trim(); if(!em){ m.className='li-msg bad'; m.textContent='Nhập email trước, rồi bấm Quên mật khẩu.'; $('liEmail').focus(); return; }
+  try{ await firebase.auth().sendPasswordResetEmail(em); m.className='li-msg ok'; m.textContent='Đã gửi email đặt lại mật khẩu (xem cả hộp thư rác).'; }catch(err){ m.className='li-msg bad'; m.textContent=fbErr(err); } });
+document.addEventListener('click',async e=>{
+  if(e.target.closest('[data-logout]')&&FB){ await firebase.auth().signOut(); location.hash='trang-chu'; location.reload(); return; }
+  const r=e.target.closest('[data-rst]'); if(r&&FB&&may('roles')){ r.disabled=true; try{ await firebase.auth().sendPasswordResetEmail(r.dataset.rst); r.textContent='Đã gửi email ✓'; }catch(err){ r.textContent=fbErr(err); } }
+});
+$('accPw').addEventListener('click',async()=>{ const m=$('accMsg'); try{ await firebase.auth().sendPasswordResetEmail(fbUser.email); m.style.color='var(--in)'; m.textContent='Đã gửi email đổi mật khẩu tới '+fbUser.email+'.'; }catch(err){ m.style.color='var(--bad)'; m.textContent=fbErr(err); } });
+$('nuForm').addEventListener('submit',async e=>{ e.preventDefault(); if(!FB||!may('roles')) return;
+  const m=$('nuMsg'), b=$('nuBtn'), name=$('nuName').value.trim(), email=$('nuEmail').value.trim().toLowerCase(), pass=$('nuPass').value, role=$('nuRole').value;
+  m.style.color='var(--bad)'; if(!name||!email){ m.textContent='Nhập họ tên và email.'; return; } if(pass.length<6){ m.textContent='Mật khẩu cần ít nhất 6 ký tự.'; return; }
+  b.disabled=true; m.style.color='var(--mute)'; m.textContent='Đang tạo tài khoản…';
+  try{ const sec=firebase.apps.find(a=>a.name==='tao-tk')||firebase.initializeApp(window.FIREBASE_CONFIG,'tao-tk');
+    await sec.auth().setPersistence(firebase.auth.Auth.Persistence.NONE);
+    const cr=await sec.auth().createUserWithEmailAndPassword(email,pass), id=cr.user.uid; await sec.auth().signOut();
+    await db.doc('people/'+id).set({name,email,created:today()}); await db.doc('roles/'+id).set({role,ts:new Date().toISOString()});
+    logIt('Tạo tài khoản',name+' · '+email+' · '+ROLES[role]);
+    $('nuForm').reset(); m.style.color='var(--in)'; m.textContent=`Đã tạo tài khoản cho ${name} (${ROLES[role]}). Gửi họ email ${email} và mật khẩu ban đầu.`; }
+  catch(err){ m.style.color='var(--bad)'; m.textContent=fbErr(err); }
+  b.disabled=false; });
 hot?.ready?hot.ready(start):start(hot?.data??{});
 }
 </script>

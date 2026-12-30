@@ -1,8 +1,10 @@
 // An Tín WMS – service worker: cho phép mở app khi mất mạng.
 // Đổi số phiên bản khi cập nhật file để máy tải bản mới.
-const V = 'antin-wms-v2';
+const V = 'antin-wms-v3';
 const SHELL = ['./', './index.html', './logo.png', './favicon.png', './manifest.webmanifest',
-  './icon-192.png', './icon-512.png', './apple-touch-icon.png', './data/seed.json'];
+  './icon-192.png', './icon-512.png', './apple-touch-icon.png', './data/seed.json', './firebase-config.js'];
+// Chỉ lưu tệp của app và thư viện CDN; không đụng tới kết nối Firebase (đăng nhập, dữ liệu)
+const CDN = ['fonts.googleapis.com', 'fonts.gstatic.com', 'unpkg.com', 'www.gstatic.com'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -18,7 +20,8 @@ self.addEventListener('fetch', e => {
   const r = e.request;
   if (r.method !== 'GET') return;
   const u = new URL(r.url);
-  const page = r.mode === 'navigate' || u.pathname.endsWith('/index.html') || u.pathname.endsWith('/seed.json');
+  if (u.origin !== location.origin && !CDN.includes(u.hostname)) return;
+  const page = r.mode === 'navigate' || u.pathname.endsWith('/index.html') || u.pathname.endsWith('/seed.json') || u.pathname.endsWith('/firebase-config.js');
   if (page) {
     // Trang chính & dữ liệu mẫu: ưu tiên mạng để luôn có bản mới, mất mạng thì dùng bản đã lưu
     e.respondWith(fetch(r).then(res => {
